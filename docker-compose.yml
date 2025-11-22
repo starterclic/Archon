@@ -204,6 +204,53 @@ services:
       retries: 3
       start_period: 40s
 
+  # Zen-IT Platform Service (Optional TPE Security Platform)
+  zen-it-platform:
+    profiles:
+      - zen-it  # Only starts when explicitly using --profile zen-it
+    build:
+      context: ./python
+      dockerfile: Dockerfile.zen-it
+      args:
+        BUILDKIT_INLINE_CACHE: 1
+        ZEN_IT_PORT: ${ZEN_IT_PORT:-8054}
+    container_name: zen-it-platform
+    ports:
+      - "${ZEN_IT_PORT:-8054}:${ZEN_IT_PORT:-8054}"
+    environment:
+      - SUPABASE_URL=${SUPABASE_URL}
+      - SUPABASE_SERVICE_KEY=${SUPABASE_SERVICE_KEY}
+      - OPENAI_API_KEY=${OPENAI_API_KEY:-}
+      - ANTHROPIC_API_KEY=${ANTHROPIC_API_KEY:-}
+      - MICROSOFT_CLIENT_ID=${MICROSOFT_CLIENT_ID:-}
+      - MICROSOFT_CLIENT_SECRET=${MICROSOFT_CLIENT_SECRET:-}
+      - GOOGLE_CLIENT_ID=${GOOGLE_CLIENT_ID:-}
+      - GOOGLE_CLIENT_SECRET=${GOOGLE_CLIENT_SECRET:-}
+      - LOGFIRE_TOKEN=${LOGFIRE_TOKEN:-}
+      - LOG_LEVEL=${LOG_LEVEL:-INFO}
+      - ZEN_IT_PORT=${ZEN_IT_PORT:-8054}
+      - SERVICE_DISCOVERY_MODE=docker_compose
+      - ARCHON_SERVER_URL=http://archon-server:${ARCHON_SERVER_PORT:-8181}
+    networks:
+      - app-network
+    depends_on:
+      archon-server:
+        condition: service_healthy
+    volumes:
+      - ./python/src/zen_it_platform:/app/src/zen_it_platform  # Hot reload
+    healthcheck:
+      test:
+        [
+          "CMD",
+          "python",
+          "-c",
+          'import urllib.request; urllib.request.urlopen("http://localhost:${ZEN_IT_PORT:-8054}/health")',
+        ]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 40s
+
   # Frontend
   archon-frontend:
     build: ./archon-ui-main
